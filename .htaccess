@@ -2,6 +2,12 @@
 DirectoryIndex index.php index.html
 Options -Indexes
 
+# Block web access to hidden files/folders (.git, .env, etc.)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+</IfModule>
+
 # Force HTTPS once AutoSSL is active
 # RewriteEngine On
 # RewriteCond %{HTTPS} off

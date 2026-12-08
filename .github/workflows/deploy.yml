@@ -60,9 +60,12 @@ jobs:
             set net:timeout 30;
             open --env-password -u \"$FTP_USER\" -p 21 \"$FTP_SERVER\";
             mirror --reverse --verbose --parallel=4 \
-              --exclude-glob .git* \
+              --exclude-glob .git/ \
               --exclude-glob .github/ \
+              --exclude-glob .gitignore \
               --exclude-glob README.md \
               --exclude-glob DEPLOY.md \
-              . \"$SERVER_DIR\"
+              . \"$SERVER_DIR\";
+            cd \"$SERVER_DIR\";
+            rm -r -f .git;
           "
