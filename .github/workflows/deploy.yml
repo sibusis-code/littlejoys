@@ -40,18 +40,29 @@ jobs:
             exit 1
           fi
 
+      # lftp instead of a Node FTP action: xneelo's FTPS server requires TLS session
+      # reuse on the data connection, which lftp supports (Node's basic-ftp does not).
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
       - name: Upload changed files to xneelo (FTPS)
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USER }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          port: 21
-          server-dir: ${{ vars.FTP_SERVER_DIR || secrets.FTP_SERVER_DIR }}
-          exclude: |
-            **/.git*
-            **/.git*/**
-            .github/**
-            README.md
-            DEPLOY.md
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SERVER_DIR: ${{ vars.FTP_SERVER_DIR || secrets.FTP_SERVER_DIR }}
+        run: |
+          lftp -c "
+            set ftp:ssl-force true;
+            set ftp:ssl-protect-data true;
+            set ftp:passive-mode true;
+            set net:max-retries 2;
+            set net:timeout 30;
+            open --env-password -u \"$FTP_USER\" -p 21 \"$FTP_SERVER\";
+            mirror --reverse --verbose --parallel=4 \
+              --exclude-glob .git* \
+              --exclude-glob .github/ \
+              --exclude-glob README.md \
+              --exclude-glob DEPLOY.md \
+              . \"$SERVER_DIR\"
+          "
