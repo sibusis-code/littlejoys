@@ -27,7 +27,7 @@ jobs:
       - name: Get the code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # full history, so file dates can be set from commits
+          fetch-depth: 0  # full history, to diff against the last deployed commit
 
       - name: Check PHP files for syntax errors
         run: |
@@ -47,15 +47,10 @@ jobs:
       - name: Install lftp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
-      # Set each file's date to its last commit, so unchanged files look old and
-      # mirror skips them (a fresh checkout stamps everything "now"). mirror uploads when
-      # size or date differs and stamps the server copy with the same date.
-      - name: Set file dates from git history
-        run: |
-          git ls-files -z | while IFS= read -r -d "" file; do
-            touch -d "@$(git log -1 --format=%ct -- "$file")" "$file"
-          done
-
+      # Only files changed since the last deploy are uploaded. The deployed commit is
+      # saved on the server as .deploy-rev (blocked from the web by .htaccess). If it's
+      # missing or unknown, every file is uploaded. Files deleted from the repo are NOT
+      # deleted from the server.
       - name: Upload changed files to xneelo (FTPS)
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -63,20 +58,29 @@ jobs:
           LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           SERVER_DIR: ${{ vars.FTP_SERVER_DIR || secrets.FTP_SERVER_DIR }}
         run: |
-          lftp -c "
-            set ftp:ssl-force true;
-            set ftp:ssl-protect-data true;
-            set ftp:passive-mode true;
-            set net:max-retries 2;
-            set net:timeout 30;
-            open --env-password -u \"$FTP_USER\" -p 21 \"$FTP_SERVER\";
-            mirror --reverse --verbose --parallel=4 \
-              --exclude-glob .git/ \
-              --exclude-glob .github/ \
-              --exclude-glob .gitignore \
-              --exclude-glob README.md \
-              --exclude-glob DEPLOY.md \
-              . \"$SERVER_DIR\";
-            cd \"$SERVER_DIR\";
-            rm -r -f .git;
-          "
+          set -euo pipefail
+          DIR="${SERVER_DIR%/}"
+          CONNECT="set ftp:ssl-force true; set ftp:ssl-protect-data true; set ftp:passive-mode true;
+            set net:max-retries 2; set net:timeout 30;
+            open --env-password -u \"$FTP_USER\" -p 21 \"$FTP_SERVER\""
+          EXCLUDE=(':(exclude).github' ':(exclude).gitignore' ':(exclude)README.md' ':(exclude)DEPLOY.md')
+
+          prev=$(lftp -c "$CONNECT; cat \"$DIR/.deploy-rev\"" 2>/dev/null | tr -d '[:space:]' || true)
+          if [ -n "$prev" ] && git cat-file -e "${prev}^{commit}" 2>/dev/null; then
+            echo "Last deployed commit: $prev. Uploading files changed since then:"
+            mapfile -t files < <(git diff --name-only --diff-filter=d "$prev" HEAD -- . "${EXCLUDE[@]}")
+          else
+            echo "No previous deploy recorded. Uploading every file:"
+            mapfile -t files < <(git ls-files -- . "${EXCLUDE[@]}")
+          fi
+
+          cmds=""
+          for file in "${files[@]}"; do
+            echo "  $file"
+            cmds+="mkdir -p -f \"$DIR/$(dirname "$file")\"; put \"$file\" -o \"$DIR/$file\"; "
+          done
+          [ ${#files[@]} -eq 0 ] && echo "  (no site files changed)"
+
+          git rev-parse HEAD > "$RUNNER_TEMP/deploy-rev"
+          lftp -c "$CONNECT; $cmds rm -r -f \"$DIR/.git\"; put \"$RUNNER_TEMP/deploy-rev\" -o \"$DIR/.deploy-rev\""
+          echo "Deployed $(git rev-parse --short HEAD)"
