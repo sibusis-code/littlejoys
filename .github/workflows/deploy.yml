@@ -48,7 +48,8 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
       # Set each file's date to its last commit, so unchanged files look old and
-      # mirror --only-newer skips them (a fresh checkout stamps everything "now").
+      # mirror skips them (a fresh checkout stamps everything "now"). mirror uploads when
+      # size or date differs and stamps the server copy with the same date.
       - name: Set file dates from git history
         run: |
           git ls-files -z | while IFS= read -r -d "" file; do
@@ -69,7 +70,7 @@ jobs:
             set net:max-retries 2;
             set net:timeout 30;
             open --env-password -u \"$FTP_USER\" -p 21 \"$FTP_SERVER\";
-            mirror --reverse --only-newer --verbose --parallel=4 \
+            mirror --reverse --verbose --parallel=4 \
               --exclude-glob .git/ \
               --exclude-glob .github/ \
               --exclude-glob .gitignore \
