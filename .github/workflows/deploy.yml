@@ -1,0 +1,48 @@
+name: Deploy to xneelo
+
+# Push to main → deploys to the development site (preview for the client).
+# Actions tab → "Deploy to xneelo" → Run workflow → production → deploys the live site.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Where to deploy
+        type: choice
+        options: [development, production]
+        default: development
+
+concurrency:
+  group: deploy-${{ github.event_name == 'workflow_dispatch' && inputs.target || 'development' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Each environment holds its own FTP secrets and folder (Settings → Environments)
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target || 'development' }}
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Check PHP files for syntax errors
+        run: |
+          find . -name "*.php" -not -path "./.git/*" -print0 | xargs -0 -n1 php -l
+
+      - name: Upload changed files to xneelo (FTPS)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          server-dir: ${{ vars.FTP_SERVER_DIR }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            README.md
+            DEPLOY.md
