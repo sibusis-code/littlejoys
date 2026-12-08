@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Get the code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # full history, so file dates can be set from commits
 
       - name: Check PHP files for syntax errors
         run: |
@@ -42,8 +44,13 @@ jobs:
 
       # lftp instead of a Node FTP action: xneelo's FTPS server requires TLS session
       # reuse on the data connection, which lftp supports (Node's basic-ftp does not).
-      - name: Install lftp
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Install lftp and git-restore-mtime
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp git-restore-mtime
+
+      # Set each file's date to its last commit, so unchanged files look old and
+      # mirror --only-newer skips them (a fresh checkout stamps everything "now").
+      - name: Set file dates from git history
+        run: git restore-mtime
 
       - name: Upload changed files to xneelo (FTPS)
         env:
@@ -59,7 +66,7 @@ jobs:
             set net:max-retries 2;
             set net:timeout 30;
             open --env-password -u \"$FTP_USER\" -p 21 \"$FTP_SERVER\";
-            mirror --reverse --verbose --parallel=4 \
+            mirror --reverse --only-newer --verbose --parallel=4 \
               --exclude-glob .git/ \
               --exclude-glob .github/ \
               --exclude-glob .gitignore \
