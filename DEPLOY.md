@@ -13,7 +13,7 @@ Create two environments, `development` and `production`. In each, add:
 | Type | Name | development | production |
 |---|---|---|---|
 | Secret | `FTP_SERVER` | FTP host of the mplai.co.za account | FTP host of the littlejoyssalon.co.za account |
-| Secret | `FTP_USERNAME` | FTP user | FTP user |
+| Secret | `FTP_USER` | FTP user | FTP user |
 | Secret | `FTP_PASSWORD` | FTP password | FTP password |
 | Variable | `FTP_SERVER_DIR` | folder of the preview, ending in `/` (e.g. the dev subdomain's folder + `little-joys/`) | `public_html/` |
 
