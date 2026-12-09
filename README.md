@@ -22,4 +22,4 @@ index.php · services.php · gallery.php · booking.php · about.php · contact.
 - `admin/` — password-protected page to confirm/cancel bookings and block time off.
 - Backend code: `includes/booking.php`. Database setup: see DEPLOY.md, "Online bookings".
 - Without a database the form falls back to WhatsApp-only bookings (no availability shown).
-- Not yet: email notifications to the salon on a new booking.
+- Each new online booking emails the salon (`alert_to` in `includes/config.php`), with a link to the admin page.

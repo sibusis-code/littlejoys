@@ -46,6 +46,11 @@ $config = [
         'min_notice_minutes' => 60,  // same-day bookings at least 1 hour ahead
         'max_days_ahead'     => 90,
         'max_per_phone_day'  => 6,   // anti-spam: bookings one phone number can make per day
+
+        // Email alert to the salon for every new online booking. Several: 'a@x.co.za, b@x.co.za'.
+        // 'alert_from' must be a mailbox on the site's own domain, or mail may be rejected as spam.
+        'alert_to'   => 'info@littlejoyssalon.co.za',
+        'alert_from' => 'info@littlejoyssalon.co.za',
     ],
 
     // Bank details for the booking deposit (EFT). Confirm with client before going live.

@@ -32,6 +32,7 @@ Bookings are saved in a MySQL database so clients can see which stylist is fully
 - The deploy writes `includes/db.local.php` on the server from the secrets above (never in git; blocked from the web). The tables are created automatically.
 - The salon manages bookings at https://littlejoyssalon.co.za/admin/: confirm a booking once the payment reflects, cancel it to free the time, and block time off (leave, breaks, salon closed).
 - A new online booking is "awaiting payment" and already holds the stylist's time until the salon confirms or cancels it, so cancel unpaid bookings to free the slot.
+- Each new booking is emailed to `info@littlejoyssalon.co.za` (change `alert_to` in `includes/config.php`; several addresses separated by commas). Reply to the email to reach the parent if they gave an email address.
 - Estimated times per service are in `includes/data.php` (`minutes`).
 
 ## HTTPS redirect

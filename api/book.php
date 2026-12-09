@@ -32,4 +32,5 @@ if (!$result['ok']) {
     unset($result['status']);
     json_response($result, $status);
 }
+booking_send_alert($result, $in); // email the salon; a failed email doesn't fail the booking
 json_response($result, 201);

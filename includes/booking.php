@@ -440,6 +440,90 @@ function booking_create(array $in, string $ip = ''): array
     ];
 }
 
+/* ------------------------------------------------------------------ email alert */
+
+/**
+ * Builds the alert email for a new booking: [to, subject, body, headers, from].
+ * $b is the result of booking_create(), $in the submitted form.
+ */
+function booking_alert_message(array $b, array $in): array
+{
+    global $config;
+    $to   = $config['booking']['alert_to'];
+    $from = $config['booking']['alert_from'];
+
+    $day   = DateTimeImmutable::createFromFormat('!Y-m-d', $b['date']);
+    $when  = $day->format('l j F Y') . ', ' . $b['time'] . '–' . $b['end'];
+    $child = trim((string) ($in['child_name'] ?? ''));
+    $age   = ($in['child_age'] ?? '') === '' ? '' : ' (' . (int) $in['child_age'] . ')';
+    $email = trim((string) ($in['email'] ?? ''));
+    $notes = trim((string) ($in['notes'] ?? ''));
+    $phone = booking_normalise_phone((string) ($in['phone'] ?? ''));
+
+    $lines = [];
+    foreach ($b['lines'] as [$label, $amount]) {
+        $lines[] = '  ' . $label . ': ' . rand_format((int) $amount);
+    }
+
+    $body = implode("\n", array_filter([
+        'New online booking — awaiting payment',
+        '',
+        'Reference: ' . $b['ref'],
+        'Stylist:   ' . $b['staff'],
+        'When:      ' . $when . ' (about ' . duration_label((int) $b['minutes']) . ')',
+        'Child:     ' . $child . $age,
+        '',
+        'Services:',
+        implode("\n", $lines),
+        'Total:     ' . rand_format((int) $b['total']),
+        $b['payment'] === 'full'
+            ? 'Paying:    in full, ' . rand_format((int) $b['due'])
+            : 'Paying:    ' . $config['deposit_percent'] . '% deposit, ' . rand_format((int) $b['due']) . ' (balance ' . rand_format((int) $b['balance']) . ' at the salon)',
+        '',
+        'Parent:    ' . trim((string) ($in['parent_name'] ?? '')),
+        'Cell:      ' . $phone . '  (WhatsApp: ' . whatsappLink('27' . substr($phone, 1)) . ')',
+        $email !== '' ? 'Email:     ' . $email : null,
+        $notes !== '' ? "\nNotes:\n" . $notes : null,
+        '',
+        'The time is held for the client. Confirm once the payment reflects, or cancel to free the slot:',
+        rtrim($config['site_url'], '/') . '/admin/?date=' . $b['date'],
+    ], fn ($l) => $l !== null));
+
+    $subject = 'New booking ' . $b['ref'] . ': ' . $child . ', ' . $day->format('D j M') . ' ' . $b['time'] . ' with ' . $b['staff'];
+
+    $headers = [
+        'From'                      => $config['site_name'] . ' Bookings <' . $from . '>',
+        'MIME-Version'              => '1.0',
+        'Content-Type'              => 'text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding' => '8bit',
+        'X-Mailer'                  => 'LittleJoys-Booking',
+    ];
+    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $headers['Reply-To'] = $email; // reply goes straight to the parent
+    }
+
+    return [$to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers, $from];
+}
+
+/** Sends the alert. Never throws: a failed email must not fail the booking. */
+function booking_send_alert(array $b, array $in): bool
+{
+    try {
+        [$to, $subject, $body, $headers, $from] = booking_alert_message($b, $in);
+        if (trim($to) === '') {
+            return false;
+        }
+        $ok = @mail($to, $subject, $body, $headers, '-f' . $from); // @: a warning would corrupt the JSON reply
+        if (!$ok) {
+            error_log('Little Joys booking alert: mail() failed for ' . $b['ref']);
+        }
+        return $ok;
+    } catch (Throwable $e) {
+        error_log('Little Joys booking alert: ' . $e->getMessage());
+        return false;
+    }
+}
+
 /* ------------------------------------------------------------------ JSON responses */
 
 function json_response(array $data, int $status = 200): void
