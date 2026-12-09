@@ -1,27 +1,21 @@
-name: Deploy to xneelo
+name: Deploy to littlejoyssalon.co.za
 
-# Push to main → deploys to the development site (preview for the client).
-# Actions tab → "Deploy to xneelo" → Run workflow → production → deploys the live site.
+# Every push to main deploys to the live site (littlejoyssalon.co.za, xneelo).
+# To redeploy without a change: Actions tab → "Deploy to littlejoyssalon.co.za" → Run workflow.
+# FTP and database settings are repository secrets (Settings → Secrets and variables → Actions).
 on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      target:
-        description: Where to deploy
-        type: choice
-        options: [development, production]
-        default: development
 
+# One deploy at a time; a newer push waits for the running one to finish
 concurrency:
-  group: deploy-${{ github.event_name == 'workflow_dispatch' && inputs.target || 'development' }}
+  group: deploy-live
   cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # Each environment holds its own FTP secrets and folder (Settings → Environments)
-    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target || 'development' }}
 
     steps:
       - name: Get the code

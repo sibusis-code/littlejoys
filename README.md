@@ -3,7 +3,7 @@
 Built by MPL AI. PHP + HTML/CSS/vanilla JS, no build step. For xneelo shared hosting.
 
 ## Deploy
-Automatic via GitHub Actions: push to `main` → development site; run the workflow with `production` → live site.
+Automatic via GitHub Actions: push to `main` → live site (littlejoyssalon.co.za).
 Setup and details: [DEPLOY.md](DEPLOY.md).
 
 ## Where to change things
