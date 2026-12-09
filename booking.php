@@ -4,26 +4,26 @@ $pageDescription = 'Book your child\'s braids, freehand style or kids haircut at
 $activeNav       = 'booking';
 $pageScripts     = ['assets/js/booking.js'];
 require __DIR__ . '/includes/header.php';
+require_once __DIR__ . '/includes/booking.php';
 
-// Data for the booking script (prices, hours, deposit) — one source with the price list
+// Data for the booking script (prices, times, staff, hours) — one source with the price list
 $bookingData = [
-    'deposit'    => (int) $config['deposit_percent'],
-    'whatsapp'   => $config['whatsapp'],
-    'lengths'    => $lengths,
-    'hairstyles' => $hairstyles,
-    'other'      => $otherServices,
-    'barber'     => $barber['services'],
-    'addOns'     => $addOns,
-    // 0 = Sunday … 6 = Saturday. Last start time leaves an hour before closing.
-    'hours'      => [
-        0 => ['open' => '09:00', 'lastStart' => '16:00'],
-        1 => ['open' => '09:00', 'lastStart' => '18:00'],
-        2 => ['open' => '09:00', 'lastStart' => '18:00'],
-        3 => ['open' => '09:00', 'lastStart' => '18:00'],
-        4 => ['open' => '09:00', 'lastStart' => '18:00'],
-        5 => ['open' => '09:00', 'lastStart' => '18:00'],
-        6 => ['open' => '09:00', 'lastStart' => '18:00'],
+    'online'      => booking_enabled(),   // false: WhatsApp only, no live availability
+    'deposit'     => (int) $config['deposit_percent'],
+    'whatsapp'    => $config['whatsapp'],
+    'lengths'     => $lengths,
+    'hairstyles'  => $hairstyles,
+    'other'       => $otherServices,
+    'barber'      => $barber['services'],
+    'addOns'      => $addOns,
+    'staff'       => [
+        'stylist' => array_map(fn ($id, $name) => ['id' => $id, 'name' => $name], array_keys($stylists), $stylists),
+        'barber'  => [['id' => $barber['id'], 'name' => $barber['stylist']]],
     ],
+    'hours'       => $config['booking']['open_hours'],
+    'slotMinutes' => $config['booking']['slot_minutes'],
+    'minNotice'   => $config['booking']['min_notice_minutes'],
+    'maxDays'     => $config['booking']['max_days_ahead'],
 ];
 $bank = $config['bank'];
 ?>
@@ -49,14 +49,14 @@ $bank = $config['bank'];
                     <label for="service">Service <span class="req">*</span></label>
                     <select id="service" name="service" required>
                         <option value="">Select a service…</option>
-                        <optgroup label="Hairstyles (fibre &amp; wash included)">
+                        <optgroup label="Hairstyles (fibre &amp; wash included, about <?= h(duration_label($hairstyleMinutes)) ?>)">
                             <?php foreach ($hairstyles as $s): ?>
                                 <option value="hair:<?= h($s['id']) ?>"><?= h($s['name']) ?></option>
                             <?php endforeach; ?>
                         </optgroup>
                         <optgroup label="Other services">
                             <?php foreach ($otherServices as $s): ?>
-                                <option value="other:<?= h($s['id']) ?>"><?= h($s['name']) ?> – <?= rand_format($s['price']) ?></option>
+                                <option value="other:<?= h($s['id']) ?>"><?= h($s['name']) ?> – <?= rand_format($s['price']) ?> (about <?= h(duration_label($s['minutes'])) ?>)</option>
                             <?php endforeach; ?>
                         </optgroup>
                         <optgroup label="Barber – <?= h($barber['stylist']) ?>">
@@ -92,31 +92,42 @@ $bank = $config['bank'];
                     </div>
                     <div class="field">
                         <span class="label">Extras</span>
-                        <label class="check">
-                            <input type="checkbox" name="curls" id="curls" value="1">
-                            <span>Add curls (+R50)</span>
-                        </label>
+                        <div class="extras-list">
+                            <?php foreach ($addOns as $a): if ($a['qty']) continue; ?>
+                                <label class="check">
+                                    <input type="checkbox" name="extras[]" value="<?= h($a['id']) ?>" data-extra>
+                                    <span><?= h($a['name']) ?> (+<?= rand_format($a['price']) ?>)</span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
                     </div>
                 </div>
             </fieldset>
 
             <fieldset>
-                <legend>2. Date &amp; time</legend>
-                <div class="field-row">
-                    <div class="field">
-                        <label for="date">Date <span class="req">*</span></label>
-                        <input type="date" id="date" name="date" required>
-                        <p class="error" data-error-for="date"></p>
-                    </div>
-                    <div class="field">
-                        <label for="time">Time <span class="req">*</span></label>
-                        <select id="time" name="time" required disabled>
-                            <option value="">Pick a date first</option>
-                        </select>
-                        <p class="error" data-error-for="time"></p>
-                    </div>
+                <legend>2. Date, stylist &amp; time</legend>
+                <div class="field">
+                    <label for="date">Date <span class="req">*</span></label>
+                    <input type="date" id="date" name="date" required>
+                    <p class="error" data-error-for="date"></p>
                 </div>
-                <p class="hint">Open Mon–Sat 09:00–19:00 and Sun 09:00–17:00. Longer braid styles are best booked in the morning.</p>
+
+                <div class="field">
+                    <span class="label" id="staffLabel">Stylist <span class="req">*</span></span>
+                    <div class="staff-picker" id="staffPicker" role="radiogroup" aria-labelledby="staffLabel">
+                        <p class="muted">Choose a service and date to see who is available.</p>
+                    </div>
+                    <p class="error" data-error-for="stylist"></p>
+                </div>
+
+                <div class="field">
+                    <label for="time">Time <span class="req">*</span></label>
+                    <select id="time" name="time" required disabled>
+                        <option value="">Choose a stylist first</option>
+                    </select>
+                    <p class="error" data-error-for="time"></p>
+                </div>
+                <p class="hint">Times are estimates: braids take about <?= h(duration_label($hairstyleMinutes)) ?> and freehand styles about <?= h(duration_label($otherServices[0]['minutes'])) ?>. Open Mon–Sat 09:00–19:00 and Sun 09:00–17:00.</p>
             </fieldset>
 
             <fieldset>
@@ -174,7 +185,14 @@ $bank = $config['bank'];
                 <p class="error" data-error-for="agree"></p>
             </fieldset>
 
-            <button type="submit" class="btn btn-primary btn-lg btn-block">Request booking</button>
+            <!-- Spam trap: hidden from people, bots fill it in -->
+            <div class="hp" aria-hidden="true">
+                <label for="website">Website</label>
+                <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+            </div>
+
+            <p class="error form-error" data-error-for="form" role="alert"></p>
+            <button type="submit" class="btn btn-primary btn-lg btn-block" id="submitBtn">Request booking</button>
         </form>
 
         <aside class="booking-aside">
@@ -224,6 +242,7 @@ $bank = $config['bank'];
             <li>Tap the button below to send your booking and proof of payment on WhatsApp.</li>
             <li>We'll confirm your slot once the payment reflects.</li>
         </ol>
+        <p class="hint" id="confirmNote" hidden></p>
         <a class="btn btn-whatsapp btn-lg btn-block" id="confirmWhatsApp" href="#" target="_blank" rel="noopener">Send booking on WhatsApp</a>
     </div>
 </div>

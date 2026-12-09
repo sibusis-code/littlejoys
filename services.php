@@ -17,7 +17,7 @@ require __DIR__ . '/includes/header.php';
     <div class="container">
         <div class="section-head left">
             <h2>Hairstyles</h2>
-            <p class="muted">Price depends on the length of the braids.</p>
+            <p class="muted">Price depends on the length of the braids. Braids take about <?= h(duration_label($hairstyleMinutes)) ?> (estimate).</p>
         </div>
 
         <div class="table-wrap">
@@ -51,10 +51,15 @@ require __DIR__ . '/includes/header.php';
             <h2>Other services</h2>
             <ul class="price-list">
                 <?php foreach ($otherServices as $s): ?>
-                    <li><span><?= h($s['name']) ?></span><strong><?= rand_format($s['price']) ?></strong></li>
+                    <li><span><?= h($s['name']) ?><?= !empty($s['extras']) ? ' <small class="muted">(about ' . h(duration_label($s['minutes'])) . ')</small>' : '' ?></span><strong><?= rand_format($s['price']) ?></strong></li>
                 <?php endforeach; ?>
+            </ul>
+
+            <h3 id="extras">Extras</h3>
+            <p class="muted">Add to any hairstyle or freehand style.</p>
+            <ul class="price-list">
                 <?php foreach ($addOns as $a): ?>
-                    <li><span><?= h($a['name']) ?> <em class="tag">add-on</em></span><strong><?= rand_format($a['price']) ?><?= $a['unit'] ? ' <small>' . h($a['unit']) . '</small>' : '' ?></strong></li>
+                    <li><span><?= h($a['name']) ?></span><strong><?= rand_format($a['price']) ?><?= $a['unit'] ? ' <small>' . h($a['unit']) . '</small>' : '' ?></strong></li>
                 <?php endforeach; ?>
             </ul>
         </div>

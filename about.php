@@ -19,6 +19,8 @@ require __DIR__ . '/includes/header.php';
             <h2>Hello from Little Joys</h2>
             <p>Little Joys is a luxury kids salon in Hemingways Mall, East London. We created a space where children feel comfortable, parents can relax, and every little one leaves feeling like royalty.</p>
             <p>From neat straight backs for school to goddess and Fulani braids for special occasions, our stylists take their time, work gently and keep the experience fun. Boys are looked after too, with fresh fades and buzz cuts from our barber, <?= h($barber['stylist']) ?>.</p>
+            <?php $names = array_values($stylists); ?>
+            <p>Our stylists are <?= h(implode(', ', array_slice($names, 0, -1)) . ' and ' . end($names)) ?>. When you <a href="<?= h(url('booking')) ?>">book online</a> you can see who is free on the day and choose your stylist.</p>
             <p>Every hairstyle includes fibre and a complimentary wash, so the price you see is the price you pay for the basics.</p>
         </div>
         <div class="values">

@@ -1,8 +1,19 @@
 <?php
 /**
- * Services and prices — single source for the price list and the booking form.
- * When the backend is added this moves into a `services` MySQL table.
+ * Services, prices, estimated times and staff — single source for the price list,
+ * the booking form and the booking backend (includes/booking.php).
+ * 'minutes' are estimates: shown to clients and used to block the stylist's time.
  */
+
+// Hairstyles, freehand and other services are booked with one of these stylists (id => name)
+$stylists = [
+    'thuli'     => 'Thuli',
+    'yongama'   => 'Yongama',
+    'zosuliwe'  => 'Zosuliwe',
+    'qaqambile' => 'Qaqambile',
+];
+
+$hairstyleMinutes = 180; // all braid styles: about 3 hours
 
 $hairstyles = [
     ['id' => 'braids',        'name' => 'Braids',                       'prices' => ['medium' => 450, 'long' => 500, 'extra_long' => 600]],
@@ -12,6 +23,10 @@ $hairstyles = [
     ['id' => 'carrot',        'name' => 'Carrot Braids',                'prices' => ['medium' => 480, 'long' => 550, 'extra_long' => 650]],
     ['id' => 'straight-up',   'name' => 'Straight Up / Straight Back',  'prices' => ['medium' => 430, 'long' => 450, 'extra_long' => 500]],
 ];
+foreach ($hairstyles as &$style) {
+    $style['minutes'] = $style['minutes'] ?? $hairstyleMinutes;
+}
+unset($style);
 
 $lengths = [
     'medium'     => 'Medium',
@@ -19,30 +34,47 @@ $lengths = [
     'extra_long' => 'Extra Long',
 ];
 
+// 'extras' => true: the extras below can be added (freehand styles)
 $otherServices = [
-    ['id' => 'freehand-styled', 'name' => 'Freehand Styled', 'price' => 350],
-    ['id' => 'freehand-simple', 'name' => 'Freehand Simple', 'price' => 300],
-    ['id' => 'undoing',         'name' => 'Undoing',         'price' => 100],
-    ['id' => 'relaxer',         'name' => 'Relaxer',         'price' => 200],
-    ['id' => 'treatment',       'name' => 'Treatment',       'price' => 200],
+    ['id' => 'freehand-styled', 'name' => 'Freehand Styled', 'price' => 350, 'minutes' => 90, 'extras' => true],
+    ['id' => 'freehand-simple', 'name' => 'Freehand Simple', 'price' => 300, 'minutes' => 90, 'extras' => true],
+    ['id' => 'undoing',         'name' => 'Undoing',         'price' => 100, 'minutes' => 60],
+    ['id' => 'relaxer',         'name' => 'Relaxer',         'price' => 200, 'minutes' => 60],
+    ['id' => 'treatment',       'name' => 'Treatment',       'price' => 200, 'minutes' => 60],
 ];
 
-// Add-ons that go on top of a hairstyle
+// Extras on top of a hairstyle or freehand style.
+// 'qty' => true: client picks a number (packs of beads). 'minutes': time added to the booking.
 $addOns = [
-    ['id' => 'beads', 'name' => 'Beads',     'price' => 20, 'unit' => 'per pack', 'qty' => true],
-    ['id' => 'curls', 'name' => 'Add Curls', 'price' => 50, 'unit' => '',         'qty' => false],
+    ['id' => 'beads',     'name' => 'Beads',     'price' => 20,  'unit' => 'per pack', 'qty' => true,  'minutes' => 0],
+    ['id' => 'curls',     'name' => 'Add Curls', 'price' => 50,  'unit' => '',         'qty' => false, 'minutes' => 0],
+    ['id' => 'undo',      'name' => 'Undo',      'price' => 100, 'unit' => '',         'qty' => false, 'minutes' => 0],
+    ['id' => 'treatment', 'name' => 'Treatment', 'price' => 200, 'unit' => '',         'qty' => false, 'minutes' => 0],
+    ['id' => 'detangle',  'name' => 'Detangle',  'price' => 150, 'unit' => '',         'qty' => false, 'minutes' => 0],
 ];
 
+// Matthew is the only barber: barber services are always booked with him
 $barber = [
+    'id'       => 'matthew',
     'stylist'  => 'Matthew',
     'services' => [
-        ['id' => 'low-fade',   'name' => 'Low Fade',   'price' => 150],
-        ['id' => 'mid-fade',   'name' => 'Mid Fade',   'price' => 150],
-        ['id' => 'high-fade',  'name' => 'High Fade',  'price' => 150],
-        ['id' => 'taper-fade', 'name' => 'Taper Fade', 'price' => 150],
-        ['id' => 'buzz-cut',   'name' => 'Buzz Cut',   'price' => 100],
+        ['id' => 'low-fade',   'name' => 'Low Fade',   'price' => 150, 'minutes' => 30],
+        ['id' => 'mid-fade',   'name' => 'Mid Fade',   'price' => 150, 'minutes' => 30],
+        ['id' => 'high-fade',  'name' => 'High Fade',  'price' => 150, 'minutes' => 30],
+        ['id' => 'taper-fade', 'name' => 'Taper Fade', 'price' => 150, 'minutes' => 30],
+        ['id' => 'buzz-cut',   'name' => 'Buzz Cut',   'price' => 100, 'minutes' => 30],
     ],
 ];
+
+/** 180 → "3 hours", 90 → "1h30", 30 → "30 min" */
+function duration_label(int $minutes): string
+{
+    $h = intdiv($minutes, 60);
+    $m = $minutes % 60;
+    if ($h === 0) return $m . ' min';
+    if ($m === 0) return $h . ($h === 1 ? ' hour' : ' hours');
+    return $h . 'h' . str_pad((string) $m, 2, '0', STR_PAD_LEFT);
+}
 
 // Gallery: photos chosen for sharpness, resized and stripped of location data.
 // Shared with the parents' consent.

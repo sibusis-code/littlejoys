@@ -47,6 +47,37 @@ jobs:
       - name: Install lftp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
+      # Online bookings: database login + admin password come from secrets and are written
+      # to includes/db.local.php on the server (never in git; includes/ is blocked from the web).
+      # No DB_NAME secret → the file isn't written and the site takes bookings on WhatsApp only.
+      - name: Write booking database settings
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          if [ -z "$DB_NAME" ]; then
+            echo "No DB_NAME secret: online booking stays off (WhatsApp only)."
+            exit 0
+          fi
+          if [ -z "$ADMIN_PASSWORD" ]; then
+            echo "::error::Set the ADMIN_PASSWORD secret too (password for the bookings admin page)."
+            exit 1
+          fi
+          php -r '
+            $s = [
+              "db_host" => getenv("DB_HOST") ?: "localhost",
+              "db_name" => getenv("DB_NAME"),
+              "db_user" => getenv("DB_USER"),
+              "db_pass" => getenv("DB_PASSWORD"),
+              "admin_password_hash" => password_hash(getenv("ADMIN_PASSWORD"), PASSWORD_DEFAULT),
+            ];
+            file_put_contents($argv[1], "<?php\n// Written by the deploy workflow from GitHub secrets. Do not edit on the server.\nreturn " . var_export($s, true) . ";\n");
+          ' "$RUNNER_TEMP/db.local.php"
+          php -l "$RUNNER_TEMP/db.local.php"
+
       # Only files changed since the last deploy are uploaded. The deployed commit is
       # saved on the server as .deploy-rev (blocked from the web by .htaccess). If it's
       # missing or unknown, every file is uploaded. Files deleted from the repo are NOT
@@ -80,6 +111,11 @@ jobs:
             cmds+="mkdir -p -f \"$DIR/$(dirname "$file")\"; put \"$file\" -o \"$DIR/$file\"; "
           done
           [ ${#files[@]} -eq 0 ] && echo "  (no site files changed)"
+
+          if [ -f "$RUNNER_TEMP/db.local.php" ]; then
+            echo "  includes/db.local.php (booking database settings)"
+            cmds+="mkdir -p -f \"$DIR/includes\"; put \"$RUNNER_TEMP/db.local.php\" -o \"$DIR/includes/db.local.php\"; "
+          fi
 
           git rev-parse HEAD > "$RUNNER_TEMP/deploy-rev"
           lftp -c "$CONNECT; $cmds rm -r -f \"$DIR/.git\"; put \"$RUNNER_TEMP/deploy-rev\" -o \"$DIR/.deploy-rev\""

@@ -4,6 +4,8 @@
  * Site configuration. Contact details live here, not in the pages.
  */
 
+date_default_timezone_set('Africa/Johannesburg');
+
 $config = [
     'site_name'      => 'Little Joys',
     'tagline'        => 'Luxury Kids Salon',
@@ -27,6 +29,24 @@ $config = [
 
     // Booking rules: clients pay a deposit or the full amount upfront
     'deposit_percent' => 40,
+
+    // Online booking: when each day's appointments can start and must finish by.
+    // 0 = Sunday … 6 = Saturday. Keep in step with 'hours' above.
+    'booking' => [
+        'open_hours' => [
+            0 => ['09:00', '17:00'],
+            1 => ['09:00', '19:00'],
+            2 => ['09:00', '19:00'],
+            3 => ['09:00', '19:00'],
+            4 => ['09:00', '19:00'],
+            5 => ['09:00', '19:00'],
+            6 => ['09:00', '19:00'],
+        ],
+        'slot_minutes'       => 30,  // start times every 30 minutes
+        'min_notice_minutes' => 60,  // same-day bookings at least 1 hour ahead
+        'max_days_ahead'     => 90,
+        'max_per_phone_day'  => 6,   // anti-spam: bookings one phone number can make per day
+    ],
 
     // Bank details for the booking deposit (EFT). Confirm with client before going live.
     'bank' => [
