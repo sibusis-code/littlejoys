@@ -567,7 +567,8 @@
         list.innerHTML = '';
         b.lines.forEach(([l, v]) => list.appendChild(lineItem(l, v)));
         if (b.staff) list.appendChild(lineItem('Stylist', b.staff));
-        list.appendChild(lineItem('When', when));
+        list.appendChild(lineItem('Date', formatDate(el.date.value)));
+        list.appendChild(lineItem('Time', `${b.time} – ±${b.end} (about ${durationLabel(b.minutes)})`));
         list.appendChild(lineItem('Child', el.childName.value.trim() + (el.childAge.value ? ` (${el.childAge.value})` : '')));
         list.appendChild(lineItem('Total', rand(b.total)));
 

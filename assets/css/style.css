@@ -401,6 +401,7 @@ select:disabled { opacity: .6; cursor: not-allowed; }
 .summary-lines li { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px dashed var(--line); font-weight: 600; }
 .summary-lines li span:last-child { font-weight: 800; white-space: nowrap; }
 .summary-lines li.muted { display: block; border: 0; }
+.modal .summary-lines li span:last-child { white-space: normal; text-align: right; }
 .summary-totals > div { display: flex; justify-content: space-between; padding: .4rem 0; font-weight: 700; }
 .summary-totals strong { font-family: var(--font-head); font-size: 1.15rem; color: var(--purple-deep); }
 .summary-totals .deposit { background: var(--pink-soft); margin: .3rem -1rem; padding: .7rem 1rem; border-radius: 12px; }
