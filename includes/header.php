@@ -7,7 +7,7 @@ require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/data.php';
 
 $pageTitle       = $pageTitle       ?? 'Little Joys | Luxury Kids Salon, Hemingways Mall East London';
-$pageDescription = $pageDescription ?? 'Luxury kids hair salon in Hemingways Mall, East London. Braids, knotless, goddess, Fulani and carrot braids, freehand styles and kids barber cuts.';
+$pageDescription = $pageDescription ?? 'Luxury kids hair salon in Hemingways Mall, East London. Braids, knotless, goddess, lemonade and carrot braids, freehand styles and kids barber cuts.';
 $activeNav       = $activeNav       ?? '';
 
 $nav = [

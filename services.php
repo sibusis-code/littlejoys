@@ -1,6 +1,6 @@
 <?php
 $pageTitle       = 'Services & Prices | Little Joys Kids Salon, East London';
-$pageDescription = 'Kids braids price list: braids, knotless, goddess, Fulani, carrot and straight back from R430. Freehand styles, relaxer, treatment and kids barber fades at Hemingways Mall, East London.';
+$pageDescription = 'Kids braids price list: braids, knotless, goddess, lemonade, carrot and straight back from R430. Freehand styles, relaxer, treatment, dye and kids barber fades at Hemingways Mall, East London.';
 $activeNav       = 'services';
 require __DIR__ . '/includes/header.php';
 ?>
@@ -76,7 +76,7 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <section class="section">
-    <div class="container split">
+    <div class="container">
         <div class="included-card">
             <p class="eyebrow">Good to know</p>
             <h2>Booking &amp; deposit</h2>
@@ -88,10 +88,6 @@ require __DIR__ . '/includes/header.php';
             </ul>
             <a class="btn btn-primary" href="<?= h(url('booking')) ?>">Book now</a>
         </div>
-        <figure class="poster">
-            <img src="assets/images/price-list.jpg" alt="Little Joys price list poster" width="853" height="1280" loading="lazy">
-            <figcaption><a href="assets/images/price-list.jpg" download>Download the price list</a></figcaption>
-        </figure>
     </div>
 </section>
 

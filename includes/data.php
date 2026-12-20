@@ -19,9 +19,10 @@ $hairstyles = [
     ['id' => 'braids',        'name' => 'Braids',                       'prices' => ['medium' => 450, 'long' => 500, 'extra_long' => 600]],
     ['id' => 'knotless',      'name' => 'Knotless Braids',              'prices' => ['medium' => 480, 'long' => 530, 'extra_long' => 650]],
     ['id' => 'goddess',       'name' => 'Goddess Braids',               'prices' => ['medium' => 550, 'long' => 650, 'extra_long' => 750]],
-    ['id' => 'fulani',        'name' => 'Fulani Braids',                'prices' => ['medium' => 550, 'long' => 650, 'extra_long' => 750]],
-    ['id' => 'carrot',        'name' => 'Carrot Braids',                'prices' => ['medium' => 480, 'long' => 550, 'extra_long' => 650]],
-    ['id' => 'straight-up',   'name' => 'Straight Up / Straight Back',  'prices' => ['medium' => 430, 'long' => 450, 'extra_long' => 500]],
+    ['id' => 'lemonade',      'name' => 'Lemonade Braids',              'prices' => ['medium' => 550, 'long' => 650, 'extra_long' => 750]],
+    ['id' => 'carrot',        'name' => 'Carrot Braids',                'prices' => ['medium' => 600, 'long' => 600, 'extra_long' => 600]],
+    ['id' => 'straight-up',   'name' => 'Straight Up',                  'prices' => ['medium' => 480, 'long' => 480, 'extra_long' => 480]],
+    ['id' => 'straight-back', 'name' => 'Straight Back',                'prices' => ['medium' => 430, 'long' => 430, 'extra_long' => 430]],
 ];
 foreach ($hairstyles as &$style) {
     $style['minutes'] = $style['minutes'] ?? $hairstyleMinutes;
@@ -41,6 +42,8 @@ $otherServices = [
     ['id' => 'undoing',         'name' => 'Undoing',         'price' => 100, 'minutes' => 60],
     ['id' => 'relaxer',         'name' => 'Relaxer',         'price' => 200, 'minutes' => 60],
     ['id' => 'treatment',       'name' => 'Treatment',       'price' => 200, 'minutes' => 60],
+    ['id' => 'dye',             'name' => 'Dye',             'price' => 100, 'minutes' => 60],
+    ['id' => 'wash-only',       'name' => 'Wash Only',       'price' => 100, 'minutes' => 30],
 ];
 
 // Extras on top of a hairstyle or freehand style.

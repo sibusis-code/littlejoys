@@ -1,6 +1,6 @@
 <?php
 $pageTitle       = 'Little Joys | Luxury Kids Hair Salon in Hemingways Mall, East London';
-$pageDescription = 'Kids braids, knotless, goddess, Fulani and carrot braids, freehand styles and kids barber cuts at Hemingways Mall, East London. Fibre and a complimentary wash included. Book online.';
+$pageDescription = 'Kids braids, knotless, goddess, lemonade and carrot braids, freehand styles and kids barber cuts at Hemingways Mall, East London. Fibre and a complimentary wash included. Book online.';
 $activeNav       = 'index';
 require __DIR__ . '/includes/header.php';
 
@@ -60,7 +60,7 @@ $fromOther  = min(array_column($otherServices, 'price'));
                     <svg viewBox="0 0 40 40"><path d="M14 6c0 10 4 14 4 28M22 6c0 10-4 14-4 28M10 10c2 8 6 12 6 22M30 10c-2 8-6 12-6 22" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
                 </div>
                 <h3>Braids</h3>
-                <p>Classic, knotless, goddess, Fulani, carrot and straight up / straight back. Medium, long and extra long.</p>
+                <p>Classic, knotless, goddess, lemonade, carrot and straight up / straight back. Medium, long and extra long.</p>
                 <p class="price-from">From <?= rand_format($fromBraids) ?></p>
                 <a class="link-arrow" href="<?= h(url('services')) ?>#braids">View braid prices</a>
             </article>
